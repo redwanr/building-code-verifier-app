@@ -200,3 +200,335 @@ rules:
       rows:
         - {found: max_travel_distance_m, limit: 60, direction: max, when: "param_present('has_sprinkler_system')"}
         - {found: max_travel_distance_m, limit: 45, direction: max, when: "param_present('has_sprinkler_system') == False"}
+
+  # BNBC tranche 1 (R4.3): high-rise stair enclosure and stair geometry.
+  # Quotes read from the gazette page images at 400 dpi.
+  - id: BNBC-SMOKEPROOF-012
+    title: "Smoke-proof stair enclosure in a high-rise (over 10 storeys or 33 m)"
+    title_bn: "উঁচু ভবনে ধোঁয়া-সুরক্ষিত সিঁড়ির ঘের (10 তলা বা 33 m-এর বেশি)"
+    parameters: [num_storeys, building_height_m]
+    applies_if:
+      params: [num_storeys, building_height_m]
+      when: "num_storeys > 10 or building_height_m > 33"
+      not_applicable: "BNBC requires a smoke-proof stair enclosure only in a high-rise: more than 10 storeys or 33 m."
+      not_applicable_bn: "BNBC অনুযায়ী ধোঁয়া-সুরক্ষিত সিঁড়ির ঘের শুধু উঁচু ভবনে লাগে: 10 তলা বা 33 m-এর বেশি।"
+    logic: "(num_storeys <= 10 and building_height_m <= 33) or param_present('has_smoke_proof_enclosure')"
+    severity: Critical
+    confidence_basis: "Verbatim Part 4 Sec 3.13.2 (page image, PDF p.318 / gazette p.2900): 'All exit stairways mentioned above shall be protected by a smoke proof enclosure when serving occupants are located in a high rise building.' Trigger from Part 3 Sec 1.2 (PDF p.43 / gazette p.2625): 'Any building which is more than 10-storey or 33 m high from reference datum.' Part 3 Sec 2.4.4 words high-rise differently, by the level of occupied floors (Q10a). [VERIFY] presence-read reliability: an enclosure missing from the notes may be a notation gap."
+    citation: "BNBC-2020 Part 4 Ch 3 Sec 3.13.2 (smoke proof enclosure) + Part 3 Ch 1 Sec 1.2 (High Rise Building)"
+    remediation: "Protect every exit stair with a smoke-proof enclosure, entered through a ventilated vestibule or an open balcony, and label it on the plans."
+    remediation_bn: "প্রতিটি এক্সিট সিঁড়ি ধোঁয়া-সুরক্ষিত ঘেরের মধ্যে রাখুন, যেখানে বায়ু চলাচলের ভেস্টিবিউল বা খোলা ব্যালকনি দিয়ে ঢুকতে হয়, এবং প্ল্যানে তা লিখে দিন।"
+    verify_flag: true
+    display:
+      kind: presence
+      fix_on: typical_floor
+      headline_fail: "A smoke-proof stair enclosure is not shown"
+      headline_fail_bn: "ধোঁয়া-সুরক্ষিত সিঁড়ির ঘের দেখানো নেই"
+      headline_pass: "A smoke-proof stair enclosure appears to be shown"
+      headline_pass_bn: "ধোঁয়া-সুরক্ষিত সিঁড়ির ঘের দেখানো আছে বলে মনে হচ্ছে"
+      action: "Show the smoke-proof enclosure around every exit stair on the plans."
+      action_bn: "প্ল্যানে প্রতিটি এক্সিট সিঁড়ির চারপাশে ধোঁয়া-সুরক্ষিত ঘের দেখান।"
+      rows:
+        - {require: has_smoke_proof_enclosure, label: "Smoke-proof stair enclosure", label_bn: "ধোঁয়া-সুরক্ষিত সিঁড়ির ঘের", when: "num_storeys > 10 or building_height_m > 33"}
+
+  - id: BNBC-VESTIBULE-013
+    title: "Stair vestibule at least 1.8 m long in a high-rise"
+    title_bn: "উঁচু ভবনে সিঁড়ির ভেস্টিবিউল কমপক্ষে 1.8 m লম্বা"
+    parameters: [num_storeys, building_height_m, vestibule_length_m]
+    applies_if:
+      params: [num_storeys, building_height_m]
+      when: "num_storeys > 10 or building_height_m > 33"
+      not_applicable: "The vestibule belongs to the smoke-proof enclosure, which BNBC requires only above 10 storeys or 33 m."
+      not_applicable_bn: "ভেস্টিবিউল ধোঁয়া-সুরক্ষিত ঘেরের অংশ, যা BNBC অনুযায়ী শুধু 10 তলা বা 33 m-এর বেশি হলে লাগে।"
+    logic: "(num_storeys <= 10 and building_height_m <= 33) or vestibule_length_m >= 1.8"
+    severity: High
+    confidence_basis: "Verbatim Part 4 Sec 3.13.3 (page image, PDF p.318 / gazette p.2900): 'There shall be provision to access enclosed stairways through vestibule or an open balcony. … the minimum length of a vestibule in the direction of travel shall be 1.8 m.' The vestibule width follows the corridor width and is not encoded (G-3). [VERIFY]: a stair entered from an open balcony has no vestibule, so this check stays open until the reviewer rules it out."
+    citation: "BNBC-2020 Part 4 Ch 3 Sec 3.13.3 (vestibule length)"
+    remediation: "Make the stair vestibule at least 1.8 m long in the direction of travel, or enter the stair from an open balcony."
+    remediation_bn: "চলার দিকে সিঁড়ির ভেস্টিবিউল কমপক্ষে 1.8 m লম্বা করুন, অথবা খোলা ব্যালকনি দিয়ে সিঁড়িতে ঢোকার ব্যবস্থা করুন।"
+    verify_flag: true
+    display:
+      kind: compare
+      fix_on: typical_floor
+      headline_fail: "The stair vestibule is shorter than the minimum"
+      headline_fail_bn: "সিঁড়ির ভেস্টিবিউল ন্যূনতমের চেয়ে ছোট"
+      headline_pass: "The stair vestibule length appears to meet the minimum"
+      headline_pass_bn: "সিঁড়ির ভেস্টিবিউলের দৈর্ঘ্য ন্যূনতম মাপ পূরণ করে বলে মনে হচ্ছে"
+      action: "Lengthen the vestibule by {gap} to at least {limit}."
+      action_bn: "ভেস্টিবিউল {gap} বাড়িয়ে কমপক্ষে {limit} করুন।"
+      rows:
+        - {found: vestibule_length_m, limit: 1.8, direction: min, when: "num_storeys > 10 or building_height_m > 33"}
+
+  - id: BNBC-LANDING-014
+    title: "Exit stair landing at least 1.12 m (A3 required stair width)"
+    title_bn: "এক্সিট সিঁড়ির ল্যান্ডিং কমপক্ষে 1.12 m (A3-এর প্রয়োজনীয় সিঁড়ির প্রস্থ)"
+    parameters: [stair_landing_depth_m]
+    logic: "stair_landing_depth_m >= 1.12"
+    severity: High
+    confidence_basis: "Verbatim Part 4 Sec 3.10.2 (page image, PDF p.310 / gazette p.2892): 'The least dimension of landings or platforms in exit stairways shall not be less than the required width of stairway'. The required width for A3 is at least 1120 mm (Table 4.3.6, the value behind BNBC-STAIRWIDTH-008). A larger occupant load can require more. [VERIFY]: measured against the required width as printed, never the drawn width (Q10j). The extra tread depth for turning landings is not checked."
+    citation: "BNBC-2020 Part 4 Ch 3 Sec 3.10.2 (landings) + Table 4.3.6 (A3: 1120 mm)"
+    remediation: "Deepen the stair landing to at least 1.12 m, or to the required stair width where that is larger."
+    remediation_bn: "সিঁড়ির ল্যান্ডিং কমপক্ষে 1.12 m করুন, অথবা প্রয়োজনীয় সিঁড়ির প্রস্থ এর চেয়ে বেশি হলে সেই মাপে করুন।"
+    verify_flag: true
+    display:
+      kind: compare
+      fix_on: typical_floor
+      headline_fail: "A stair landing is shallower than the minimum"
+      headline_fail_bn: "সিঁড়ির একটি ল্যান্ডিং ন্যূনতমের চেয়ে কম"
+      headline_pass: "The stair landing depth appears to meet the minimum"
+      headline_pass_bn: "সিঁড়ির ল্যান্ডিংয়ের মাপ ন্যূনতম পূরণ করে বলে মনে হচ্ছে"
+      action: "Deepen the landing by {gap} to at least {limit}."
+      action_bn: "ল্যান্ডিং {gap} বাড়িয়ে কমপক্ষে {limit} করুন।"
+      rows:
+        - {found: stair_landing_depth_m, limit: 1.12, direction: min}
+
+  - id: BNBC-RISERTREAD-015
+    title: "Two risers plus one tread between 610 mm and 648 mm"
+    title_bn: "দুটি রাইজার ও একটি ট্রেডের যোগফল 610 mm থেকে 648 mm"
+    parameters: [stair_riser_mm, stair_tread_mm]
+    logic: "stair_riser_mm * 2 + stair_tread_mm >= 610 and stair_riser_mm * 2 + stair_tread_mm <= 648"
+    severity: Medium
+    confidence_basis: "Verbatim Part 3 Sec 1.14.5.2 (page image, PDF p.69 / gazette p.2651): 'Sum of two risers and one tread excluding nosing dimension shall not be less than 610 mm and not more than 648 mm.' [VERIFY]: six of the 17 riser and tread rows in Part 4 Table 4.3.5 fall outside this band, and a 150 mm riser with a 250 mm tread meets Bidhimala Rule 57(d)(2) but not this band (Q10i). The Table 4.3.5 combinations are not encoded (G-11)."
+    citation: "BNBC-2020 Part 3 Ch 1 Sec 1.14.5.2 (risers and treads)"
+    remediation: "Adjust the riser and tread so two risers plus one tread come to between 610 mm and 648 mm."
+    remediation_bn: "রাইজার ও ট্রেড এমনভাবে ঠিক করুন, যাতে দুটি রাইজার ও একটি ট্রেডের যোগফল 610 mm থেকে 648 mm-এর মধ্যে থাকে।"
+    verify_flag: true
+    display:
+      kind: compare
+      fix_on: sections_elevations
+      headline_fail: "Stair step proportions are outside the BNBC band"
+      headline_fail_bn: "সিঁড়ির ধাপের অনুপাত BNBC-এর সীমার বাইরে"
+      headline_pass: "Stair step proportions appear to be within the BNBC band"
+      headline_pass_bn: "সিঁড়ির ধাপের অনুপাত BNBC-এর সীমার মধ্যে আছে বলে মনে হচ্ছে"
+      rows:
+        - {found: "stair_riser_mm * 2 + stair_tread_mm", label: "Two risers + one tread", label_bn: "দুটি রাইজার + একটি ট্রেড", limit: 610, direction: min, format: stair_riser_mm, action: "Increase two risers + one tread by {gap} to at least {limit}.", action_bn: "দুটি রাইজার + একটি ট্রেড {gap} বাড়িয়ে কমপক্ষে {limit} করুন।"}
+        - {found: "stair_riser_mm * 2 + stair_tread_mm", label: "Two risers + one tread", label_bn: "দুটি রাইজার + একটি ট্রেড", limit: 648, direction: max, format: stair_riser_mm, action: "Reduce two risers + one tread by {gap} to at most {limit}.", action_bn: "দুটি রাইজার + একটি ট্রেড {gap} কমিয়ে সর্বোচ্চ {limit} করুন।"}
+
+  - id: BNBC-FLIGHTRISE-016
+    title: "One stair flight rises at most 3658 mm between landings"
+    title_bn: "দুই ল্যান্ডিংয়ের মধ্যে এক ফ্লাইটের উচ্চতা সর্বোচ্চ 3658 mm"
+    parameters: [stair_steps_per_flight, stair_riser_mm]
+    logic: "stair_steps_per_flight * stair_riser_mm <= 3658"
+    severity: Medium
+    confidence_basis: "Verbatim Part 4 Table 4.3.5 Note (page image, PDF p.312 / gazette p.2894): 'The maximum rise of a single flight between landings shall not be exceeded 3658 mm'. Part 3 Sec 1.14.5.3 (PDF p.69 / gazette p.2651) prints 3660 mm for the same limit. A flight within 3658 mm meets both. The rise is steps in the flight × riser height. [VERIFY]: read from the drawing, never measured (Q10k)."
+    citation: "BNBC-2020 Part 4 Ch 3 Table 4.3.5 Note + Part 3 Ch 1 Sec 1.14.5.3"
+    remediation: "Add a landing so no flight rises more than 3658 mm."
+    remediation_bn: "একটি ল্যান্ডিং যোগ করুন, যাতে কোনো ফ্লাইট 3658 mm-এর বেশি না ওঠে।"
+    verify_flag: true
+    display:
+      kind: compare
+      fix_on: sections_elevations
+      headline_fail: "A stair flight rises too far without a landing"
+      headline_fail_bn: "সিঁড়ির একটি ফ্লাইট ল্যান্ডিং ছাড়া বেশি উঁচুতে ওঠে"
+      headline_pass: "The rise of each stair flight appears to be within the limit"
+      headline_pass_bn: "সিঁড়ির প্রতিটি ফ্লাইটের উচ্চতা সীমার মধ্যে আছে বলে মনে হচ্ছে"
+      rows:
+        - {found: "stair_steps_per_flight * stair_riser_mm", label: "Rise of one flight", label_bn: "এক ফ্লাইটের উচ্চতা", limit: 3658, direction: max, format: stair_riser_mm, action: "Split the flight with a landing; it rises {gap} above the {limit} limit.", action_bn: "ফ্লাইটটি একটি ল্যান্ডিং দিয়ে ভাগ করুন; এটি {limit} সীমার চেয়ে {gap} বেশি ওঠে।"}
+
+  # BNBC tranche 2 (R4.4): exits, roof edge, handrail, stair capacity.
+  # Quotes read from the gazette page images at 400 dpi.
+  - id: BNBC-EXITDOOR-017
+    title: "Exit door at least 1 m wide"
+    title_bn: "এক্সিট দরজা কমপক্ষে 1 m চওড়া"
+    parameters: [exit_door_width_m]
+    logic: "exit_door_width_m >= 1"
+    severity: High
+    confidence_basis: "Verbatim Part 4 Sec 3.9.3 (page image, PDF p.308 / gazette p.2890): 'The width of a door shall not be less than 1 m and the height shall be not less than 2 m.' [VERIFY]: Sec 3.9.4 lets the width be exempted when the occupant load is less than 10, so a flat entrance under 1 m may be allowed (Q10m). The door height is not checked."
+    citation: "BNBC-2020 Part 4 Ch 3 Sec 3.9.3 (doorways)"
+    remediation: "Widen the exit door to at least 1 m, or show that fewer than 10 people use it (Sec 3.9.4)."
+    remediation_bn: "এক্সিট দরজা কমপক্ষে 1 m চওড়া করুন, অথবা দেখান যে 10 জনের কম মানুষ এটি ব্যবহার করে (Sec 3.9.4)।"
+    verify_flag: true
+    display:
+      kind: compare
+      fix_on: typical_floor
+      headline_fail: "An exit door is narrower than the minimum"
+      headline_fail_bn: "একটি এক্সিট দরজা ন্যূনতমের চেয়ে সরু"
+      headline_pass: "The exit door width appears to meet the minimum"
+      headline_pass_bn: "এক্সিট দরজার প্রস্থ ন্যূনতম মাপ পূরণ করে বলে মনে হচ্ছে"
+      action: "Widen the exit door by {gap} to at least {limit}."
+      action_bn: "এক্সিট দরজা {gap} বাড়িয়ে কমপক্ষে {limit} করুন।"
+      rows:
+        - {found: exit_door_width_m, limit: 1, direction: min}
+
+  - id: BNBC-PARAPET-018
+    title: "Roof parapet or guardrail at least 1 m high"
+    title_bn: "ছাদের প্যারাপেট বা গার্ডরেল কমপক্ষে 1 m উঁচু"
+    parameters: [roof_parapet_height_m]
+    logic: "roof_parapet_height_m >= 1"
+    severity: High
+    confidence_basis: "Verbatim Part 3 Sec 1.14.14 (page image, PDF p.71 / gazette p.2653): 'All accessible flat roofs shall be enclosed by parapets or guardrails having a height of at least 1 m.' Part 3 Sec 3.1.15 (PDF p.179 / gazette p.2761) sets 750 mm for any parapet on an exterior wall. The accessible-roof value is stricter and is used. [VERIFY]: a roof nobody can reach needs only 750 mm (Q10n)."
+    citation: "BNBC-2020 Part 3 Ch 1 Sec 1.14.14 (Parapet)"
+    remediation: "Raise the roof parapet or guardrail to at least 1 m above the roof surface."
+    remediation_bn: "ছাদের প্যারাপেট বা গার্ডরেল ছাদের তল থেকে কমপক্ষে 1 m উঁচু করুন।"
+    verify_flag: true
+    display:
+      kind: compare
+      fix_on: sections_elevations
+      headline_fail: "The roof parapet is lower than the minimum"
+      headline_fail_bn: "ছাদের প্যারাপেট ন্যূনতমের চেয়ে নিচু"
+      headline_pass: "The roof parapet height appears to meet the minimum"
+      headline_pass_bn: "ছাদের প্যারাপেটের উচ্চতা ন্যূনতম মাপ পূরণ করে বলে মনে হচ্ছে"
+      action: "Raise the parapet by {gap} to at least {limit}."
+      action_bn: "প্যারাপেট {gap} বাড়িয়ে কমপক্ষে {limit} করুন।"
+      rows:
+        - {found: roof_parapet_height_m, limit: 1, direction: min}
+
+  - id: BNBC-HANDRAIL-019
+    title: "Stair handrail between 0.9 m and 0.96 m high"
+    title_bn: "সিঁড়ির হ্যান্ডরেল 0.9 m থেকে 0.96 m উঁচু"
+    parameters: [handrail_height_m]
+    logic: "handrail_height_m >= 0.9 and handrail_height_m <= 0.96"
+    severity: Medium
+    confidence_basis: "Two clauses, both printed. Part 3 Sec 1.14.5.6 (page image, PDF p.69 / gazette p.2651): 'Handrails shall have a minimum height of 0.9 m measured from the nose of stair to the top of the handrail.' Part 4 Sec 3.10.4 (PDF p.313 / gazette p.2895): 'Handrails height on stair shall be not less than 860 mm and not more than 960 mm above the surface of the tread'. A handrail from 0.9 m to 0.96 m meets both. [VERIFY]: the expert decides which clause governs (Q10b)."
+    citation: "BNBC-2020 Part 3 Ch 1 Sec 1.14.5.6 + Part 4 Ch 3 Sec 3.10.4 (handrails)"
+    remediation: "Set the stair handrail between 0.9 m and 0.96 m above the stair nosing."
+    remediation_bn: "সিঁড়ির হ্যান্ডরেল ধাপের সামনের কিনারা থেকে 0.9 m থেকে 0.96 m উঁচুতে দিন।"
+    verify_flag: true
+    display:
+      kind: compare
+      fix_on: sections_elevations
+      headline_fail: "The stair handrail height is outside the BNBC range"
+      headline_fail_bn: "সিঁড়ির হ্যান্ডরেলের উচ্চতা BNBC-এর সীমার বাইরে"
+      headline_pass: "The stair handrail height appears to be within the BNBC range"
+      headline_pass_bn: "সিঁড়ির হ্যান্ডরেলের উচ্চতা BNBC-এর সীমার মধ্যে আছে বলে মনে হচ্ছে"
+      rows:
+        - {found: handrail_height_m, limit: 0.9, direction: min, action: "Raise the handrail by {gap} to at least {limit}.", action_bn: "হ্যান্ডরেল {gap} বাড়িয়ে কমপক্ষে {limit} করুন।"}
+        - {found: handrail_height_m, limit: 0.96, direction: max, action: "Lower the handrail by {gap} to at most {limit}.", action_bn: "হ্যান্ডরেল {gap} কমিয়ে সর্বোচ্চ {limit} করুন।"}
+
+  - id: BNBC-STAIRCAP-020
+    title: "Exit stairs wide enough for the people on the floor"
+    title_bn: "তলার লোকসংখ্যার জন্য এক্সিট সিঁড়ির মোট প্রস্থ যথেষ্ট"
+    parameters: [floor_area_m2, num_exit_stairs, exit_stair_width_m]
+    logic: "num_exit_stairs * -ceil(-exit_stair_width_m * 1000 / 280 - 0.001) >= ceil(ceil(floor_area_m2 / 18) / 15)"
+    severity: High
+    confidence_basis: "Occupants: Table 4.3.1 'A Residential 18 gross', fractions rounded up (table note). Capacity: Part 4 Sec 3.15.4 (page image, PDF p.319 / gazette p.2901): 'Capacity of exits shall be measured in unit of width of 560 mm and the number of occupants per unit width shall be determined by the occupancy group and type of exits as listed in Table 4.3.8.' Table 4.3.8, A3, stairs: 30 (PDF p.320 / gazette p.2902). Sec 3.15.3: 'fraction of unit width less than 280 mm shall not be credited', and the required width rounds up to the next half unit. So half a unit (280 mm) serves 15 people. The 0.001 absorbs floating-point noise (0.28 mm). Table 4.3.2's 8 mm per person needs less width, so a stair that passes here meets both. [VERIFY]: the expert picks the method (Q10d). Occupants are counted per typical floor, as in BNBC-EGRESS-001B."
+    citation: "BNBC-2020 Part 4 Ch 3 Sec 3.15.3, 3.15.4 + Tables 4.3.1 and 4.3.8 (A3 stairs: 30 per unit)"
+    remediation: "Widen the exit stairs or add another one until their counted width covers the people on the floor."
+    remediation_bn: "এক্সিট সিঁড়ি চওড়া করুন বা আরেকটি যোগ করুন, যাতে গণনাযোগ্য মোট প্রস্থ তলার লোকসংখ্যার জন্য যথেষ্ট হয়।"
+    verify_flag: true
+    display:
+      kind: compare
+      fix_on: typical_floor
+      headline_fail: "The exit stairs are too narrow for the people on this floor"
+      headline_fail_bn: "এই তলার লোকসংখ্যার তুলনায় এক্সিট সিঁড়ির মোট প্রস্থ কম"
+      headline_pass: "The exit stair width appears to be enough for the people on this floor"
+      headline_pass_bn: "এই তলার লোকসংখ্যার জন্য এক্সিট সিঁড়ির মোট প্রস্থ যথেষ্ট বলে মনে হচ্ছে"
+      action: "Add {gap} of exit stair width to reach {limit}. Only whole steps of 0.28 m count."
+      action_bn: "এক্সিট সিঁড়ির প্রস্থ {gap} বাড়িয়ে {limit} করুন। শুধু 0.28 m-এর পূর্ণ ধাপ গণনায় আসে।"
+      rows:
+        - {found: "num_exit_stairs * -ceil(-exit_stair_width_m * 1000 / 280 - 0.001) * 0.28", label: "Exit stair width that counts", label_bn: "গণনাযোগ্য এক্সিট সিঁড়ির প্রস্থ", limit: "ceil(ceil(floor_area_m2 / 18) / 15) * 0.28", direction: min, format: exit_stair_width_m}
+
+  - id: BNBC-UNITDOOR-021
+    title: "A flat over 216 m2 needs a second exit door"
+    title_bn: "216 m²-এর বড় ফ্ল্যাটে দ্বিতীয় এক্সিট দরজা লাগে"
+    parameters: [avg_flat_area_m2]
+    logic: "ceil(avg_flat_area_m2 / 18) <= 12"
+    severity: Medium
+    confidence_basis: "Verbatim Part 4 Sec 3.9.1 (page image, PDF p.308 / gazette p.2890): 'The occupant load per exit door and the travel distance up to that door shall not exceed the values specified in Table 4.3.4.' Table 4.3.4, A Residential: 12 occupants, 23 m. At 18 m2 per occupant (Table 4.3.1), 12 occupants equal 216 m2. [VERIFY]: treats a flat as one space with one door (Q10f). The number of doors is not read. The 23 m travel limit is checked by RAJUK-TRAVEL-017."
+    citation: "BNBC-2020 Part 4 Ch 3 Sec 3.9.1, 3.9.2 + Table 4.3.4 (Residential: 12 occupants)"
+    remediation: "Show a second exit door for each flat over 216 m2."
+    remediation_bn: "216 m²-এর বড় প্রতিটি ফ্ল্যাটে দ্বিতীয় একটি এক্সিট দরজা দেখান।"
+    verify_flag: true
+    display:
+      kind: compare
+      fix_on: typical_floor
+      headline_fail: "A flat this large needs a second exit door"
+      headline_fail_bn: "এত বড় ফ্ল্যাটে দ্বিতীয় এক্সিট দরজা লাগবে"
+      headline_pass: "One exit door appears to be enough for the flat size"
+      headline_pass_bn: "ফ্ল্যাটের আয়তন অনুযায়ী একটি এক্সিট দরজা যথেষ্ট বলে মনে হচ্ছে"
+      action: "Show a second exit door; the flat is {gap} over the {limit} limit for one door."
+      action_bn: "দ্বিতীয় একটি এক্সিট দরজা দেখান; ফ্ল্যাটটি এক দরজার {limit} সীমার চেয়ে {gap} বড়।"
+      rows:
+        - {found: avg_flat_area_m2, limit: 216, direction: max}
+
+  # BNBC tranche 3 (R4.5): bedroom escape window and room standards.
+  # Quotes read from the gazette page images at 400 dpi.
+  - id: BNBC-ESCAPEWINDOW-022
+    title: "Bedroom escape window on the ground, first and second floors"
+    title_bn: "গ্রাউন্ড, ফার্স্ট ও সেকেন্ড ফ্লোরের শোবার ঘরে জরুরি নির্গমনের জানালা"
+    parameters: [escape_window_clear_width_mm, escape_window_clear_height_mm, escape_window_sill_m]
+    logic: "escape_window_clear_width_mm >= 500 and escape_window_clear_height_mm >= 600 and escape_window_sill_m <= 1"
+    severity: High
+    confidence_basis: "Verbatim Part 3 Sec 2.5.3.2 (page image, PDF p.96 / gazette p.2678): 'Every sleeping room in ground, first and second floors shall have at least one operable window or door for emergency escape which shall open directly into the exterior or an interior courtyard. The units shall be operable from the inside without the use of any tool to provide a minimum clear opening of 500 mm width by 600 mm height with a maximum sill height of 1 m above the floor.' [VERIFY]: read for the smallest bedroom window. A door to the exterior also satisfies the clause. Fixed window grilles are not read and can block the opening (Q10o)."
+    citation: "BNBC-2020 Part 3 Ch 2 Sec 2.5.3.2 (emergency escape from sleeping rooms)"
+    remediation: "Give each bedroom on these floors a window or door that opens from inside to at least 500 mm x 600 mm clear, with the sill at most 1 m above the floor and no fixed grille."
+    remediation_bn: "এই তলাগুলোর প্রতিটি শোবার ঘরে এমন জানালা বা দরজা দিন, যা ভেতর থেকে কমপক্ষে 500 mm x 600 mm খোলে, যার সিল মেঝে থেকে সর্বোচ্চ 1 m উঁচু এবং যাতে স্থায়ী গ্রিল নেই।"
+    verify_flag: true
+    display:
+      kind: compare
+      fix_on: sections_elevations
+      headline_fail: "A bedroom window is too small or too high to escape through"
+      headline_fail_bn: "শোবার ঘরের একটি জানালা জরুরি নির্গমনের জন্য ছোট বা উঁচু"
+      headline_pass: "The bedroom escape window appears to meet the minimum"
+      headline_pass_bn: "শোবার ঘরের জরুরি নির্গমনের জানালা ন্যূনতম মাপ পূরণ করে বলে মনে হচ্ছে"
+      rows:
+        - {found: escape_window_clear_width_mm, limit: 500, direction: min, action: "Widen the clear opening by {gap} to at least {limit}.", action_bn: "জানালার খোলা অংশের প্রস্থ {gap} বাড়িয়ে কমপক্ষে {limit} করুন।"}
+        - {found: escape_window_clear_height_mm, limit: 600, direction: min, action: "Raise the clear opening height by {gap} to at least {limit}.", action_bn: "জানালার খোলা অংশের উচ্চতা {gap} বাড়িয়ে কমপক্ষে {limit} করুন।"}
+        - {found: escape_window_sill_m, limit: 1, direction: max, action: "Lower the sill by {gap} to at most {limit}.", action_bn: "জানালার সিল {gap} নামিয়ে সর্বোচ্চ {limit} করুন।"}
+
+  - id: BNBC-ROOMHEIGHT-023
+    title: "Habitable room ceiling at least 2.75 m high"
+    title_bn: "বসবাসযোগ্য কক্ষের সিলিংয়ের উচ্চতা কমপক্ষে 2.75 m"
+    parameters: [room_clear_height_m]
+    logic: "room_clear_height_m >= 2.75"
+    severity: Medium
+    confidence_basis: "Verbatim Part 3 Sec 1.14.2.1(a) (page image, PDF p.66 / gazette p.2648): 'All habitable rooms in non-air-conditioned residential, business and mercantile buildings, apart from kitchen, store room, utility room, box room and garage, shall have a ceiling height not less than 2.75 m measured from the finished surface of the floor to the underside of the finished ceiling, or false ceiling.' [VERIFY]: the clause allows 2.44 m in air-conditioned rooms and over one-third of a room. Neither exception is encoded, so a sheet stating only that height may flag (Q10p). RAJUK-ROOMHEIGHT-023 checks the same 2.75 m from the Bidhimala."
+    citation: "BNBC-2020 Part 3 Ch 1 Sec 1.14.2.1(a) (ceiling heights)"
+    remediation: "Raise the habitable room ceiling to at least 2.75 m, or show that the room is air-conditioned (2.44 m)."
+    remediation_bn: "বসবাসযোগ্য কক্ষের সিলিংয়ের উচ্চতা কমপক্ষে 2.75 m করুন, অথবা দেখান যে কক্ষটি শীতাতপ নিয়ন্ত্রিত (2.44 m)।"
+    verify_flag: true
+    display:
+      kind: compare
+      fix_on: sections_elevations
+      headline_fail: "Habitable room ceiling is below the BNBC minimum"
+      headline_fail_bn: "বসবাসযোগ্য কক্ষের সিলিংয়ের উচ্চতা BNBC-এর ন্যূনতমের চেয়ে কম"
+      headline_pass: "Habitable room ceiling height appears to meet the BNBC minimum"
+      headline_pass_bn: "বসবাসযোগ্য কক্ষের সিলিংয়ের উচ্চতা BNBC-এর ন্যূনতম মাপ পূরণ করে বলে মনে হচ্ছে"
+      action: "Raise the clear height by {gap} to at least {limit}."
+      action_bn: "বাধামুক্ত উচ্চতা {gap} বাড়িয়ে কমপক্ষে {limit} করুন।"
+      rows:
+        - {found: room_clear_height_m, limit: 2.75, direction: min}
+
+  - id: BNBC-KITCHEN-024
+    title: "Kitchen at least 4 m2 and 1.5 m wide"
+    title_bn: "রান্নাঘর কমপক্ষে 4 m² ও 1.5 m চওড়া"
+    parameters: [kitchen_area_m2, kitchen_width_m]
+    logic: "kitchen_area_m2 >= 4 and kitchen_width_m >= 1.5"
+    severity: Medium
+    confidence_basis: "Verbatim Part 3 Sec 1.14.3.2 (page image, PDF p.67 / gazette p.2649): 'The minimum floor area of kitchen without provision for dining shall be 4 m² with a minimum width of 1.5 m.' Checked against the smallest labelled kitchen. [VERIFY]: a kitchen with dining or sleeping space needs 7.5 m2 and 2.2 m. That case is not readable from a label and is not encoded (Q10p). RAJUK-KITCHEN-019 checks the same figures from the Bidhimala."
+    citation: "BNBC-2020 Part 3 Ch 1 Sec 1.14.3.2 (kitchen)"
+    remediation: "Enlarge the kitchen to at least 4 m2 and 1.5 m wide (7.5 m2 and 2.2 m if it includes dining)."
+    remediation_bn: "রান্নাঘর কমপক্ষে 4 m² ও 1.5 m চওড়া করুন (খাবার জায়গা থাকলে 7.5 m² ও 2.2 m)।"
+    verify_flag: true
+    display:
+      kind: compare
+      fix_on: typical_floor
+      headline_fail: "The kitchen is smaller than the BNBC minimum"
+      headline_fail_bn: "রান্নাঘর BNBC-এর ন্যূনতম মাপের চেয়ে ছোট"
+      headline_pass: "The kitchen size appears to meet the BNBC minimum"
+      headline_pass_bn: "রান্নাঘরের মাপ BNBC-এর ন্যূনতম পূরণ করে বলে মনে হচ্ছে"
+      rows:
+        - {found: kitchen_area_m2, limit: 4, direction: min, action: "Enlarge the kitchen by {gap} to at least {limit}.", action_bn: "রান্নাঘরের ক্ষেত্রফল {gap} বাড়িয়ে কমপক্ষে {limit} করুন।"}
+        - {found: kitchen_width_m, limit: 1.5, direction: min, action: "Widen the kitchen by {gap} to at least {limit}.", action_bn: "রান্নাঘরের প্রস্থ {gap} বাড়িয়ে কমপক্ষে {limit} করুন।"}
+
+  - id: BNBC-BATHROOM-025
+    title: "Toilet at least 1.2 m2 and 1 m wide"
+    title_bn: "টয়লেট কমপক্ষে 1.2 m² ও 1 m চওড়া"
+    parameters: [toilet_area_m2, toilet_width_m]
+    logic: "toilet_area_m2 >= 1.2 and toilet_width_m >= 1"
+    severity: Medium
+    confidence_basis: "Verbatim Part 3 Table 3.1.10 (page image, PDF p.67 / gazette p.2649): 'Water closet only 1.00 1.20' (minimum width in m, floor area in m2). That is the smallest row, checked against the smallest labelled toilet. [VERIFY]: rooms with a bathing space need more (WC + bathing 1.00 m / 2.80 m2; WC + bathing + hand washing 1.25 m / 3.00 m2). Fixtures are not reliably readable from a label, so those rows are not encoded (Q10p). RAJUK-TOILET-020 checks the same figures from the Bidhimala."
+    citation: "BNBC-2020 Part 3 Ch 1 Sec 1.14.4.2 + Table 3.1.10 (bathroom space standards)"
+    remediation: "Enlarge the toilet to at least 1.2 m2 and 1 m wide (more if it holds a bathing space)."
+    remediation_bn: "টয়লেট কমপক্ষে 1.2 m² ও 1 m চওড়া করুন (গোসলের জায়গা থাকলে আরও বেশি)।"
+    verify_flag: true
+    display:
+      kind: compare
+      fix_on: typical_floor
+      headline_fail: "A toilet is smaller than the BNBC minimum"
+      headline_fail_bn: "একটি টয়লেট BNBC-এর ন্যূনতম মাপের চেয়ে ছোট"
+      headline_pass: "Toilet size appears to meet the BNBC minimum"
+      headline_pass_bn: "টয়লেটের মাপ BNBC-এর ন্যূনতম পূরণ করে বলে মনে হচ্ছে"
+      rows:
+        - {found: toilet_area_m2, limit: 1.2, direction: min, action: "Enlarge the toilet by {gap} to at least {limit}.", action_bn: "টয়লেটের ক্ষেত্রফল {gap} বাড়িয়ে কমপক্ষে {limit} করুন।"}
+        - {found: toilet_width_m, limit: 1, direction: min, action: "Widen the toilet by {gap} to at least {limit}.", action_bn: "টয়লেটের প্রস্থ {gap} বাড়িয়ে কমপক্ষে {limit} করুন।"}
